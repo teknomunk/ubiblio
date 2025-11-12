@@ -44,8 +44,10 @@
 								<li><a href="/wishlist/">Wishlist</a></li>
 							<li><a href="/readingLists">Reading Lists</a></li>
 								<li><a href="/withdrawn">Withdrawn Books</a></li>
+                                <li><a href="/update_user/{{user.username}}">User Settings</a></li>
 								{% if user.isAdmin %}
 								<li><a href="/config">Admin</a></li>
+                                <li><a href="/users">User Management</a></li>
 								{% endif %}
 						</ul>
 						<ul class="actions stacked">

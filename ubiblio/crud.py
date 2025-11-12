@@ -31,6 +31,18 @@ def create_user(db: Session, user: schemas.UserCreate):
     except Exception as e:
         print(e)
         return False
+def updateUser(db: Session, user: schemas.UserCreate):
+    try:
+        db_user = get_user_by_username(user.username)
+        db_user.passhash = crypto.hash(str(user.password))
+        db_user.isAdmin = user.isAdmin
+        db.add(db_user)
+        db.commit()
+        db.refresh(db_user)
+        return db_user
+    except Exception as e:
+        print(e)
+        return False
         
 def isAdmin(db: Session, username: str):
     try:
@@ -343,20 +355,21 @@ def updateConfig(db: Session, config: schemas.config):
 def initConfig(db: Session):
     try:
         config = db.query(models.config).first()
-        if not config:    
+        if not config:
             conn = sqlite3.connect(DB_LOCATION)
             initData =["1.0.1",False,"","",",".join(schemas.DEFAULT_GENRES)]
             cursor = conn.execute('create table if not exists Config (id INTEGER PRIMARY KEY, version VARCHAR, coverImages BOOLEAN, customFieldName1 VARCHAR, customFieldName2 VARCHAR, genres VARCHAR);')
             cursor = conn.execute('INSERT INTO config (version, coverImages, customFieldName1, customFieldName2, genres) VALUES (?, ?, ?, ?, ?);', initData)
             conn.commit()
             conn.close()
-            return
+
+            return True
         else:
-            return
+            return False
     except Exception as e:
         print(e)
-        return
-    
+        return False
+
 def getImages(db: Session, bookId: int):
     try:
         limit = 16

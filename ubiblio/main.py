@@ -64,6 +64,20 @@ favicon_path = 'favicon.ico'
 # Connect to local Redis for rate-limiting function -- this is for some DDoS resistance so you don't have to use Cloudflare for every little thing.
 @app.on_event("startup")
 async def startup():
+    # Initialize the database
+    db = database.SessionLocal()
+    if crud.initConfig(db):
+        # Create the initial admin user
+        admin_user = schemas.UserCreate(
+            username=ADMIN_USERNAME, password=ADMIN_PASSWORD, isAdmin=True
+        )
+        crud.create_user(db, admin_user)
+
+        print("Admin user created, please login with these credentionals:")
+        print(f"Username: {ADMIN_USERNAME}")
+        print(f"Password: {ADMIN_PASSWORD}")
+        print("It is highly recommended that you change the admin password after logging in")
+
     if USE_REDIS:
         redis_connection = redis.from_url(REDIS_URL, encoding="utf-8", decode_responses=True)
         #If your redis install uses auth, use the line below instead of the line above, adding in your username/password
@@ -1199,6 +1213,60 @@ class configForm:
         if not self.errors:
             return True
         return False
+
+@app.post("/update_user/{userName}", dependencies=[get_rate_limiter(times=1, seconds=1)], response_class=HTMLResponse)
+async def update_user(userName, request: Request, user: schemas.User = Depends(get_current_user_from_token)):
+    update_user = get_user(userName)
+
+    # Allow admins to update anyone and users to update their own password
+    if not user.isAdmin == True:
+        if user.id != update_user.id:
+            return "You are not authorized to update users. Only an admin can do this."
+
+    if not update_user:
+        return f"There is no user with the name {userName}"
+
+    if user.isAdmin == True:
+        print("TODO: implement user_update for admins")
+    else:
+        print("TODO: implement users changing their own password")
+
+    return RedirectResponse(url=f"/update_user/{userName}", status_code=status.HTTP_302_FOUND)
+
+@app.get("/update_user/{userName}")
+async def show_update_user(userName, request: Request, user: schemas.User = Depends(get_current_user_from_token)):
+    update_user = get_user(userName)
+
+    # Allow admins to update anyone and users to update their own password
+    if not user.isAdmin == True:
+        if user.id != update_user.id:
+            return "You are not authorized to update users. Only an admin can do this."
+
+    if not update_user:
+        return f"There is no user with the name {userName}"
+
+    context = {
+        "isAdmin": user.isAdmin,
+        "user": update_user,
+        "request": request
+    }
+    return templates.TemplateResponse("updateUser.html", context)
+
+@app.get("/users/", response_class=HTMLResponse)
+async def users(request: Request, user: schemas.User = Depends(get_current_user_from_token)):
+    skip = None
+    if not user or not user.isAdmin == True:
+        return "You are not authorized to enumerate users."
+
+    if not skip:
+        skip = 0
+    db = SessionLocal()
+    context = {
+        "request": request,
+        "user": user,
+        "users": crud.get_users(db, int(skip))
+    }
+    return templates.TemplateResponse("users.html", context)
 
 # Create user from environment variables
 @app.get("/user-setup/")

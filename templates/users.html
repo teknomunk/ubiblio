@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block main %}
+
+	<!-- Two -->
+<section id="two">
+	<div class="inner" style = "padding: 20px 0 1em 0;">
+
+<div style="display:block; clear:both; float:none;">
+<div class="container">
+<table>
+    <thead class="visible@l">
+      <tr>
+        <th>Username</th>
+        <th>isAdmin</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for user in users %}
+    <tr>
+        <td>
+            <a href="/update_user/{{user.username}}">{{user.username}}</a>
+        </td>
+        <td>
+            {{user.isAdmin}}
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+</div>
+    <div style= "display:block; clear:both;float:none;" />
+<a style = "border:none;" href = "/add_user"> <button>Add User</button></a>
+
+    </div>
+
+{% endblock %}
+
