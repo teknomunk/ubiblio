@@ -33,7 +33,7 @@ def create_user(db: Session, user: schemas.UserCreate):
         return False
 def updateUser(db: Session, user: schemas.UserCreate):
     try:
-        db_user = get_user_by_username(user.username)
+        db_user = get_user_by_username(db, user.username)
         db_user.passhash = crypto.hash(str(user.password))
         db_user.isAdmin = user.isAdmin
         db.add(db_user)

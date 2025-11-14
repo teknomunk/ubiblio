@@ -17,12 +17,12 @@
     {% if isAdmin %}
         <p>
             <p><label for="">Name</label></p>
-            <input type="text" name="title" value="{{ user.username }}" required>
+            <input type="text" name="username" value="{{ user.username }}" required>
         </p>
     {% else %}
         <p>
             <p><label for="">Name</label></p>
-            <input type="text" name="title" value="{{ user.username }}" readonly>
+            <input type="text" name="username" value="{{ user.username }}" readonly>
         </p>
     {% endif %}
     <p>

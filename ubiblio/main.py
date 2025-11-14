@@ -1143,6 +1143,33 @@ class LoginForm:
             return True
         return False
 
+class UserForm:
+    def __init__(self, request: Request):
+        self.request: Request = request
+        self.errors: List = []
+
+        self.username: str
+        self.password: str
+        self.isAdmin: bool
+        self.oldUsername: Optional[str] = None
+
+    async def load_data(self):
+        form = await self.request.form()
+        self.username = form.get("username")
+        self.password = form.get("password")
+        self.isAdmin = form.get("isAdmin")
+        self.oldUsername = form.get("oldUsername")
+
+    async def is_valid(self):
+        if not self.username:
+            self.errors.append("Please enter your username")
+        if not self.password or not len(self.password) >= 3:
+            self.errors.append("A valid password is required")
+        if not self.errors:
+            return True
+        return False
+
+
 class bookForm:
     def __init__(self, request: Request):
         self.request: Request = request
@@ -1217,6 +1244,10 @@ class configForm:
 @app.post("/update_user/{userName}", dependencies=[get_rate_limiter(times=1, seconds=1)], response_class=HTMLResponse)
 async def update_user(userName, request: Request, user: schemas.User = Depends(get_current_user_from_token)):
     update_user = get_user(userName)
+    form = UserForm(request)
+    await form.load_data()
+    if not await form.is_valid():
+        return "Invalid request"
 
     # Allow admins to update anyone and users to update their own password
     if not user.isAdmin == True:
@@ -1226,10 +1257,19 @@ async def update_user(userName, request: Request, user: schemas.User = Depends(g
     if not update_user:
         return f"There is no user with the name {userName}"
 
+    db = SessionLocal()
     if user.isAdmin == True:
-        print("TODO: implement user_update for admins")
+        crud.updateUser(db, schemas.UserCreate(
+            username = form.username,
+            password = form.password,
+            isAdmin = form.isAdmin
+        ))
     else:
-        print("TODO: implement users changing their own password")
+        crud.updateUser(db, schemas.UserCreate(
+            username = update_user.username,
+            password = form.password,
+            isAdmin = update_user.isAdmin
+        ))
 
     return RedirectResponse(url=f"/update_user/{userName}", status_code=status.HTTP_302_FOUND)
 
